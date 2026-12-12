@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Murry Bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0d0b;--panel:#1a1814;--panel2:#24211b;--line:#3a3428;--gold:#d4a24c;--gold2:#f1c97a;--text:#f3ede2;--mute:#a59a86;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+.app{display:grid;grid-template-columns:330px 1fr;height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:22px 22px 10px;font-family:'Playfair Display',serif;font-size:30px;color:var(--gold2)}
+.brand small{display:block;font-family:Inter;font-size:13px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.search{margin:8px 18px 12px;position:relative}
+.search input{width:100%;padding:16px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:18px;outline:none}
+.search input:focus{border-color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 12px}
+.chip{padding:10px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:15px;cursor:pointer}
+.chip.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:600}
+.list{flex:1;overflow-y:auto;padding:4px 10px 18px;min-height:0}
+.item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;cursor:pointer}
+.item:active,.item.sel{background:var(--panel2)}
+.item .dot{width:44px;height:44px;border-radius:10px;background:var(--panel2);flex:none;display:grid;place-items:center;font-size:22px;overflow:hidden}
+.item .dot img{width:100%;height:100%;object-fit:cover}
+.item b{display:block;font-weight:600;font-size:17px}
+.item span{font-size:13px;color:var(--mute)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px 18px;border-top:1px solid var(--line)}
+.btn{padding:15px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;text-align:center}
+.btn.gold{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+main{overflow-y:auto;padding:34px 44px;min-height:0}
+.empty{height:100%;display:grid;place-items:center;text-align:center;color:var(--mute)}
+.empty h1{font-family:'Playfair Display',serif;color:var(--gold2);font-size:52px;margin:0 0 10px}
+.recipe{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start}
+.recipe h1{font-family:'Playfair Display',serif;font-size:54px;margin:0;line-height:1.05}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 26px}
+.tag{padding:7px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:14px;color:var(--mute)}
+h2{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:28px 0 12px}
+.ing{list-style:none;padding:0;margin:0;font-size:22px}
+.ing li{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+.ing li em{font-style:normal;color:var(--gold2);font-weight:600;white-space:nowrap}
+.steps{margin:0;padding-left:26px;font-size:20px;line-height:1.6}
+.steps li{margin-bottom:10px}
+.side img{width:100%;border-radius:var(--r);display:block;background:var(--panel2)}
+.ph{aspect-ratio:1;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:120px}
+.scale{display:flex;gap:8px;margin-top:18px}
+.scale button{flex:1;padding:14px 0;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:17px;font-weight:600;cursor:pointer}
+.scale button.on{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.note{font-size:15px;color:var(--mute);margin-top:12px;line-height:1.5}
+.loading{color:var(--mute);padding:14px}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">Murry Bar<small>Cocktail book</small></div>
+  <div class="search"><input id="q" placeholder="Search drinks or an ingredient…" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+  <div class="actions">
+    <div class="btn gold" id="rand">Surprise me</div>
+    <div class="btn" id="clear">All drinks</div>
+  </div>
+</aside>
+<main id="main"><div class="empty"><div><h1>What are we pouring?</h1><p>Pick a drink, search by name or ingredient, or tap Surprise me.</p></div></div></main>
+</div>
+<script>
+const BOOK=[
+{n:"Old Fashioned",s:"Whiskey",g:"Rocks",e:"🥃",i:[["Bourbon or rye",2,"oz"],["Simple syrup",0.25,"oz"],["Angostura bitters",2,"dashes"],["Orange peel",1,""]],m:["Add syrup and bitters to a mixing glass with ice.","Add whiskey and stir 20–30 seconds until well chilled.","Strain over a large ice cube.","Express the orange peel over the drink and drop it in."]},
+{n:"Margarita",s:"Tequila",g:"Rocks",e:"🍸",i:[["Blanco tequila",2,"oz"],["Fresh lime juice",1,"oz"],["Orange liqueur",0.75,"oz"],["Agave syrup",0.25,"oz"]],m:["Salt half the rim of a rocks glass if you like.","Shake everything hard with ice for 10 seconds.","Strain over fresh ice. Garnish with a lime wheel."]},
+{n:"Mojito",s:"Rum",g:"Highball",e:"🌿",i:[["White rum",2,"oz"],["Fresh lime juice",0.75,"oz"],["Simple syrup",0.75,"oz"],["Mint leaves",8,""],["Club soda",2,"oz"]],m:["Gently press the mint with syrup in the glass.","Add lime and rum, fill with crushed ice.","Top with soda and stir up from the bottom. Garnish with a mint sprig."]},
+{n:"Whiskey Sour",s:"Whiskey",g:"Rocks",e:"🍋",i:[["Bourbon",2,"oz"],["Fresh lemon juice",0.75,"oz"],["Simple syrup",0.75,"oz"],["Egg white (optional)",1,""]],m:["If using egg white, shake everything without ice first for 10 seconds.","Add ice and shake hard.","Strain over fresh ice. Top with a few drops of bitters."]},
+{n:"Moscow Mule",s:"Vodka",g:"Copper mug",e:"🫚",i:[["Vodka",2,"oz"],["Fresh lime juice",0.5,"oz"],["Ginger beer",4,"oz"]],m:["Fill a mug with ice.","Add vodka and lime, top with ginger beer.","Stir gently and garnish with a lime wedge."]},
+{n:"Negroni",s:"Gin",g:"Rocks",e:"🍊",i:[["Gin",1,"oz"],["Campari",1,"oz"],["Sweet vermouth",1,"oz"]],m:["Stir everything with ice for 20 seconds.","Strain over a large cube.","Garnish with an orange peel."]},
+{n:"Espresso Martini",s:"Vodka",g:"Coupe",e:"☕",i:[["Vodka",2,"oz"],["Fresh espresso",1,"oz"],["Coffee liqueur",0.5,"oz"],["Simple syrup",0.25,"oz"]],m:["Shake everything very hard with ice to build foam.","Fine-strain into a chilled coupe.","Garnish with three coffee beans."]},
+{n:"Paloma",s:"Tequila",g:"Highball",e:"🍹",i:[["Blanco tequila",2,"oz"],["Fresh lime juice",0.5,"oz"],["Grapefruit soda",4,"oz"],["Pinch of salt",1,""]],m:["Salt the rim if you like and fill with ice.","Add tequila, lime and salt.","Top with grapefruit soda and stir gently."]},
+{n:"Manhattan",s:"Whiskey",g:"Coupe",e:"🍒",i:[["Rye whiskey",2,"oz"],["Sweet vermouth",1,"oz"],["Angostura bitters",2,"dashes"]],m:["Stir with ice for 20–30 seconds.","Strain into a chilled coupe.","Garnish with a cocktail cherry."]},
+{n:"Daiquiri",s:"Rum",g:"Coupe",e:"🍸",i:[["White rum",2,"oz"],["Fresh lime juice",1,"oz"],["Simple syrup",0.75,"oz"]],m:["Shake hard with ice.","Fine-strain into a chilled coupe.","Garnish with a lime wheel."]},
+{n:"Cosmopolitan",s:"Vodka",g:"Coupe",e:"🩷",i:[["Citrus vodka",1.5,"oz"],["Orange liqueur",0.75,"oz"],["Cranberry juice",0.75,"oz"],["Fresh lime juice",0.5,"oz"]],m:["Shake everything with ice.","Strain into a chilled coupe.","Garnish with an orange twist."]},
+{n:"Gin & Tonic",s:"Gin",g:"Highball",e:"🫧",i:[["Gin",2,"oz"],["Tonic water",4,"oz"],["Lime wedge",1,""]],m:["Fill a glass with ice.","Add gin, then top with chilled tonic.","Squeeze in the lime and stir once."]},
+{n:"Long Island Iced Tea",s:"Mixed",g:"Highball",e:"🧊",i:[["Vodka",0.5,"oz"],["Gin",0.5,"oz"],["White rum",0.5,"oz"],["Blanco tequila",0.5,"oz"],["Orange liqueur",0.5,"oz"],["Fresh lemon juice",0.75,"oz"],["Simple syrup",0.5,"oz"],["Cola",1,"oz"]],m:["Shake everything except cola with ice.","Strain into an ice-filled glass.","Top with cola and garnish with lemon."]},
+{n:"Mai Tai",s:"Rum",g:"Rocks",e:"🌺",i:[["Aged rum",2,"oz"],["Fresh lime juice",0.75,"oz"],["Orange curaçao",0.5,"oz"],["Orgeat",0.5,"oz"],["Simple syrup",0.25,"oz"]],m:["Shake with crushed ice.","Pour everything into a rocks glass.","Garnish with mint and a lime shell."]},
+{n:"Aperol Spritz",s:"Wine",g:"Wine glass",e:"🥂",i:[["Prosecco",3,"oz"],["Aperol",2,"oz"],["Club soda",1,"oz"]],m:["Fill a wine glass with ice.","Add prosecco, then Aperol, then soda.","Stir gently and garnish with an orange slice."]},
+{n:"French 75",s:"Gin",g:"Flute",e:"🥂",i:[["Gin",1,"oz"],["Fresh lemon juice",0.5,"oz"],["Simple syrup",0.5,"oz"],["Champagne",3,"oz"]],m:["Shake gin, lemon and syrup with ice.","Strain into a flute.","Top with champagne and garnish with a lemon twist."]},
+{n:"Pineapple Bourbon Smash",s:"Whiskey",g:"Rocks",e:"🍍",i:[["Bourbon",2,"oz"],["Pineapple juice",1.5,"oz"],["Fresh lemon juice",0.5,"oz"],["Simple syrup",0.25,"oz"],["Mint leaves",6,""]],m:["Gently press mint with syrup in a shaker.","Add the rest with ice and shake.","Strain over crushed ice. Garnish with mint."]},
+{n:"Spicy Margarita",s:"Tequila",g:"Rocks",e:"🌶️",i:[["Blanco tequila",2,"oz"],["Fresh lime juice",1,"oz"],["Agave syrup",0.5,"oz"],["Jalapeño slices",3,""]],m:["Muddle jalapeño with agave.","Add tequila and lime, shake with ice.","Strain over fresh ice. Tajín rim optional."]},
+{n:"Rum Punch",s:"Rum",g:"Highball",e:"🍑",i:[["Dark rum",1.5,"oz"],["White rum",1,"oz"],["Pineapple juice",2,"oz"],["Orange juice",2,"oz"],["Fresh lime juice",0.5,"oz"],["Grenadine",0.5,"oz"]],m:["Shake everything with ice.","Pour into an ice-filled glass.","Garnish with an orange slice and cherry. Great for batching."]},
+{n:"Bloody Mary",s:"Vodka",g:"Highball",e:"🍅",i:[["Vodka",2,"oz"],["Tomato juice",4,"oz"],["Fresh lemon juice",0.5,"oz"],["Worcestershire",3,"dashes"],["Hot sauce",2,"dashes"],["Celery salt & pepper",1,"pinch"]],m:["Add everything to a shaker with ice.","Roll back and forth between tins instead of shaking.","Pour into a glass and garnish with celery and lemon."]},
+{n:"Virgin Mojito",s:"Mocktail",g:"Highball",e:"🍃",i:[["Fresh lime juice",1,"oz"],["Simple syrup",0.75,"oz"],["Mint leaves",8,""],["Club soda",5,"oz"]],m:["Gently press mint with syrup.","Add lime and crushed ice.","Top with soda and stir."]},
+{n:"Shirley Temple",s:"Mocktail",g:"Highball",e:"🍒",i:[["Ginger ale",6,"oz"],["Grenadine",0.5,"oz"],["Fresh lime juice",0.25,"oz"]],m:["Fill a glass with ice and add ginger ale.","Pour grenadine down the side.","Garnish with cherries."]},
+{n:"Lemon Drop",s:"Vodka",g:"Coupe",e:"🍋",i:[["Citrus vodka",2,"oz"],["Fresh lemon juice",0.75,"oz"],["Orange liqueur",0.5,"oz"],["Simple syrup",0.5,"oz"]],m:["Sugar the rim of a chilled coupe.","Shake everything with ice.","Strain into the coupe."]},
+{n:"Hennessy Sidecar",s:"Cognac",g:"Coupe",e:"🥃",i:[["Cognac",2,"oz"],["Orange liqueur",0.75,"oz"],["Fresh lemon juice",0.75,"oz"]],m:["Sugar the rim of a coupe if you like.","Shake everything with ice.","Strain and garnish with an orange twist."]}
+];
+const SPIRITS=["All","Whiskey","Tequila","Rum","Vodka","Gin","Cognac","Wine","Mocktail"];
+let spirit="All",current=null,mult=1,remote=[];
+const $=s=>document.querySelector(s);
+function fmt(v){if(v===0)return"";const w=Math.floor(v+1e-9),f=v-w;const fr=[[0,""],[.25,"¼"],[.333,"⅓"],[.5,"½"],[.667,"⅔"],[.75,"¾"]];let best=fr[0];for(const x of fr)if(Math.abs(f-x[0])<Math.abs(f-best[0]))best=x;if(Math.abs(f-best[0])>.06)return(+v.toFixed(2)).toString();return((w||best[1]==="")?w:"")+(best[1]?((w?" ":"")+best[1]):"")||"0"}
+function chips(){$("#chips").innerHTML=SPIRITS.map(s=>`<div class="chip${s===spirit?" on":""}" data-s="${s}">${s}</div>`).join("");document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{spirit=c.dataset.s;chips();render()})}
+function matches(d,q){if(!q)return true;q=q.toLowerCase();return d.n.toLowerCase().includes(q)||d.i.some(x=>x[0].toLowerCase().includes(q))}
+function render(){const q=$("#q").value.trim();const local=BOOK.filter(d=>(spirit==="All"||d.s===spirit)&&matches(d,q));let html=local.map((d,k)=>`<div class="item${current&&current.n===d.n?" sel":""}" data-k="${BOOK.indexOf(d)}"><div class="dot">${d.e}</div><div><b>${d.n}</b><span>${d.s} · ${d.g}</span></div></div>`).join("");if(remote.length)html+=`<div class="loading">More from the online cocktail library</div>`+remote.filter(r=>!BOOK.some(b=>b.n.toLowerCase()===r.strDrink.toLowerCase())).map(r=>`<div class="item" data-id="${r.idDrink}"><div class="dot"><img src="${r.strDrinkThumb}/preview" alt=""></div><div><b>${esc(r.strDrink)}</b><span>${esc(r.strCategory||"Online recipe")}</span></div></div>`).join("");if(!html)html=`<div class="loading">No matches yet…</div>`;$("#list").innerHTML=html;document.querySelectorAll(".item").forEach(el=>el.onclick=()=>{if(el.dataset.k)show(BOOK[+el.dataset.k]);else showRemote(el.dataset.id)})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function show(d){current=d;mult=1;draw();render()}
+function draw(){const d=current;$("#main").innerHTML=`<div class="recipe"><div><h1>${esc(d.n)}</h1><div class="meta"><span class="tag">${esc(d.s)}</span><span class="tag">${esc(d.g)} glass</span>${mult>1?`<span class="tag">Batch × ${mult}</span>`:""}</div><h2>Ingredients</h2><ul class="ing">${d.i.map(x=>`<li><span>${esc(x[0])}</span><em>${x[1]&&x[2]!==undefined?(x[2]?fmt(x[1]*mult)+" "+x[2]:(x[1]*mult>1?fmt(x[1]*mult):"")):esc(x[1]||"")}</em></li>`).join("")}</ul><h2>Method</h2><ol class="steps">${d.m.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div><div class="side">${d.img?`<img src="${d.img}" alt="">`:`<div class="ph">${d.e||"🍸"}</div>`}${d.local!==false?`<h2>Make a batch</h2><div class="scale">${[1,2,4,8].map(n=>`<button data-m="${n}" class="${n===mult?"on":""}">${n===1?"1 drink":"× "+n}</button>`).join("")}</div><div class="note">Batching for a pitcher? Add about 20% cold water to stand in for shaking dilution, and top with any soda or bubbles per glass.</div>`:""}</div></div>`;document.querySelectorAll(".scale button").forEach(b=>b.onclick=()=>{mult=+b.dataset.m;draw()});$("#main").scrollTop=0}
+async function api(path){const r=await fetch("https://www.thecocktaildb.com/api/json/v1/1/"+path);return r.json()}
+async function showRemote(id){$("#main").innerHTML=`<div class="loading">Loading…</div>`;try{const j=await api("lookup.php?i="+id);const r=j.drinks[0];const ing=[];for(let k=1;k<=15;k++){const n=r["strIngredient"+k];if(n&&n.trim())ing.push([n.trim(),(r["strMeasure"+k]||"").trim()])}current={n:r.strDrink,s:r.strAlcoholic||"Cocktail",g:(r.strGlass||"").replace(/ glass$/i,""),img:r.strDrinkThumb,local:false,e:"🍸",i:ing.map(x=>[x[0],x[1]]),m:(r.strInstructions||"").split(/(?<=\.)\s+/).filter(Boolean)};mult=1;$("#main").innerHTML="";drawRemote()}catch(e){$("#main").innerHTML=`<div class="empty"><div><h1>Offline</h1><p>Couldn't reach the online library. The built-in drinks still work.</p></div></div>`}}
+function drawRemote(){const d=current;$("#main").innerHTML=`<div class="recipe"><div><h1>${esc(d.n)}</h1><div class="meta"><span class="tag">${esc(d.s)}</span>${d.g?`<span class="tag">${esc(d.g)} glass</span>`:""}</div><h2>Ingredients</h2><ul class="ing">${d.i.map(x=>`<li><span>${esc(x[0])}</span><em>${esc(x[1])}</em></li>`).join("")}</ul><h2>Method</h2><ol class="steps">${d.m.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div><div class="side"><img src="${d.img}" alt=""></div></div>`}
+let t;$("#q").addEventListener("input",()=>{render();clearTimeout(t);const q=$("#q").value.trim();if(q.length<3){remote=[];render();return}t=setTimeout(async()=>{try{const[a,b]=await Promise.all([api("search.php?s="+encodeURIComponent(q)),api("filter.php?i="+encodeURIComponent(q))]);const seen=new Set();remote=[...(a.drinks||[]),...(Array.isArray(b.drinks)?b.drinks:[])].filter(d=>!seen.has(d.idDrink)&&seen.add(d.idDrink)).slice(0,30);render()}catch(e){}},450)});
+$("#rand").onclick=async()=>{if(Math.random()<.5){show(BOOK[Math.floor(Math.random()*BOOK.length)]);return}try{const j=await api("random.php");showRemote(j.drinks[0].idDrink)}catch(e){show(BOOK[Math.floor(Math.random()*BOOK.length)])}};
+$("#clear").onclick=()=>{$("#q").value="";spirit="All";remote=[];chips();render()};
+chips();render();
+</script>
+</body>
+</html>
